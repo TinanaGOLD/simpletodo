@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>标签待办清单</title>
+    <style>
+        /* 全局样式重置 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #e8f4f8 0%, #fdf2f8 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .todo-container {
+            max-width: 550px;
+            margin: 0 auto;
+            background: #fff;
+            border: 4px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 8px 8px 0 #e0e0e0;
+        }
+
+        .todo-title {
+            text-align: center;
+            font-size: 28px;
+            font-family: "Comic Sans MS", "Marker Felt", "微软雅黑", sans-serif;
+            color: #3182ce;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 0 #bee3f8;
+            letter-spacing: 2px;
+        }
+
+        /* 任务列表标题栏 */
+        .task-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .task-list-title {
+            font-size: 20px;
+            color: #2d3748;
+            border-bottom: 2px dashed #90cdf4;
+            padding-bottom: 5px;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* 按钮样式 */
+        .btn {
+            border: 2px solid #333;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 14px;
+            font-size: 14px;
+            background: #fff;
+        }
+        .btn-primary {
+            background: #90cdf4;
+            color: #2d3748;
+        }
+        .btn-primary:hover {
+            background: #4299e1;
+            color: white;
+            transform: translate(1px, 1px);
+        }
+        .btn-danger {
+            background: #fed7d7;
+            color: #c53030;
+        }
+        .btn-danger:hover {
+            background: #fc8181;
+            transform: translate(1px, 1px);
+        }
+        .btn-sm {
+            padding: 4px 10px;
+            font-size: 12px;
+        }
+
+        /* 任务列表 */
+        .task-list {
+            margin-top: 10px;
+        }
+        .task-item {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            transition: box-shadow 0.1s;
+            cursor: default;
+        }
+        .task-item:hover {
+            box-shadow: 2px 2px 0 #90cdf4;
+        }
+
+        .task-content {
+            flex: 1;
+        }
+
+        .task-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .star-btn {
+            cursor: pointer;
+            font-size: 18px;
+            color: #ccc;
+            transition: color 0.2s;
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            margin-top: 2px;
+            position: relative;
+        }
+        .star-btn::before {
+            content: '★';
+            position: absolute;
+            font-size: 18px;
+        }
+        .star-btn.active::before {
+            color: #ffe485;
+            text-shadow: 1px 1px 2px #f6ad55;
+        }
+
+        .task-text {
+            font-size: 16px;
+            color: #2d3748;
+            word-break: break-all;
+            flex: 1;
+            line-height: 1.4;
+        }
+
+        /* 标签区域 */
+        .task-labels {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 8px 0 4px 28px;
+        }
+        .label-badge {
+            background: #e2e8f0;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            color: #2d3748;
+            font-weight: 500;
+            border: 1px solid #cbd5e0;
+        }
+
+        /* 任务右侧按钮 */
+        .task-btns {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+            margin-left: 8px;
+            align-items: center;
+        }
+        .action-btn {
+            width: 32px;
+            height: 32px;
+            border: 2px solid #333;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            cursor: pointer;
+            background: #fff;
+            transition: 0.1s;
+        }
+        .action-btn.check-btn {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        .action-btn.check-btn.completed {
+            background: #e2e8f0;
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        .action-btn:hover:not(.completed) {
+            transform: translate(1px, 1px);
+        }
+
+        /* 模态框 */
+        .custom-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s ease;
+        }
+        .custom-modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background: #fff;
+            border: 4px solid #333;
+            border-radius: 8px;
+            padding: 24px;
+            width: 90%;
+            max-width: 420px;
+            box-shadow: 8px 8px 0 #e0e0e0;
+        }
+        .modal-title {
+            font-size: 20px;
+            font-family: "Comic Sans MS", "Marker Felt", sans-serif;
+            color: #3182ce;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+        .modal-field {
+            margin-bottom: 18px;
+        }
+        .modal-field label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 6px;
+            color: #2d3748;
+        }
+        .modal-input {
+            width: 100%;
+            padding: 10px;
+            border: 3px solid #90cdf4;
+            border-radius: 4px;
+            font-size: 16px;
+            outline: none;
+        }
+        /* 标签多选区域 */
+        .tags-checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            padding: 8px;
+            border-radius: 6px;
+            background: #fafafa;
+        }
+        .tag-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #edf2f7;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+        .tag-checkbox input {
+            margin: 0;
+            cursor: pointer;
+        }
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        .modal-buttons-between {
+            justify-content: space-between;
+        }
+
+        /* 标签管理弹窗特有 */
+        .tag-list {
+            max-height: 260px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 6px;
+        }
+        .tag-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .tag-item:last-child {
+            border-bottom: none;
+        }
+        .tag-name {
+            font-weight: 500;
+            word-break: break-all;
+            flex: 1;
+        }
+        .tag-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .add-tag-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .add-tag-row input {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid #90cdf4;
+            border-radius: 4px;
+        }
+        hr {
+            margin: 12px 0;
+        }
+        .empty-tips {
+            text-align: center;
+            color: #a0aec0;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+<div class="todo-container">
+    <h1 class="todo-title">📋 To Do List</h1>
+
+    <!-- 标题栏：标签管理按钮 + 添加任务按钮 -->
+    <div class="task-list-header">
+        <h2 class="task-list-title">任务列表</h2>
+        <div class="header-actions">
+            <!-- 标签管理按钮（原清空按钮位置） -->
+            <button class="btn btn-primary" id="manageTagsBtn">🏷️ 标签管理</button>
+            <!-- 添加任务按钮 -->
+            <button class="btn btn-primary" id="addTaskBtn">+ 添加任务</button>
+        </div>
+    </div>
+
+    <!-- 任务列表容器 -->
+    <div class="task-list" id="taskList"></div>
+</div>
+
+<!-- ================= 添加任务弹窗 ================= -->
+<div class="custom-modal" id="addTaskModal">
+    <div class="modal-content">
+        <div class="modal-title">✨ 新任务</div>
+        <div class="modal-field">
+            <label>任务内容</label>
+            <input type="text" class="modal-input" id="addTaskInput" placeholder="写点什么吧...">
+        </div>
+        <div class="modal-field">
+            <label>选择标签（可多选）</label>
+            <div id="addTagsContainer" class="tags-checkbox-group">
+                <!-- 动态生成标签复选框 -->
+            </div>
+        </div>
+        <div class="modal-buttons">
+            <button class="btn" id="addModalCancel">取消</button>
+            <button class="btn btn-primary" id="addModalConfirm">确认</button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= 编辑任务弹窗 ================= -->
+<div class="custom-modal" id="editTaskModal">
+    <div class="modal-content">
+        <div class="modal-title">✏️ 编辑任务</div>
+        <div class="modal-field">
+            <label>任务内容</label>
+            <input type="text" class="modal-input" id="editTaskInput">
+        </div>
+        <div class="modal-field">
+            <label>选择标签（可多选）</label>
+            <div id="editTagsContainer" class="tags-checkbox-group">
+                <!-- 动态生成标签复选框 -->
+            </div>
+        </div>
+        <div class="modal-buttons modal-buttons-between">
+            <button class="btn btn-danger" id="editDeleteBtn">🗑️ 删除任务</button>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn" id="editModalCancel">取消</button>
+                <button class="btn btn-primary" id="editModalConfirm">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= 标签管理弹窗 ================= -->
+<div class="custom-modal" id="tagsManageModal">
+    <div class="modal-content" style="max-width: 450px;">
+        <div class="modal-title">🏷️ 标签管理</div>
+        <div id="tagListContainer" class="tag-list">
+            <!-- 动态标签列表 -->
+        </div>
+        <div class="add-tag-row">
+            <input type="text" id="newTagName" placeholder="新标签名称" maxlength="12">
+            <button class="btn btn-primary btn-sm" id="addTagBtn">➕ 添加</button>
+        </div>
+        <div class="modal-buttons" style="margin-top: 16px;">
+            <button class="btn" id="closeTagsModalBtn">关闭</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- 数据模型 ----------
+        let tasks = [];          // 每个任务 { id, content, completed, starred, labels (标签名称数组) }
+        let tags = [];          // 标签名称数组 (字符串，去重)
+
+        let nextId = 1;
+        let currentEditTaskId = null;   // 编辑中的任务id
+
+        // DOM 元素
+        const taskListEl = document.getElementById('taskList');
+        const addTaskBtn = document.getElementById('addTaskBtn');
+        const manageTagsBtn = document.getElementById('manageTagsBtn');
+
+        // 添加任务弹窗
+        const addModal = document.getElementById('addTaskModal');
+        const addInput = document.getElementById('addTaskInput');
+        const addTagsContainer = document.getElementById('addTagsContainer');
+        const addModalCancel = document.getElementById('addModalCancel');
+        const addModalConfirm = document.getElementById('addModalConfirm');
+
+        // 编辑任务弹窗
+        const editModal = document.getElementById('editTaskModal');
+        const editInput = document.getElementById('editTaskInput');
+        const editTagsContainer = document.getElementById('editTagsContainer');
+        const editModalCancel = document.getElementById('editModalCancel');
+        const editModalConfirm = document.getElementById('editModalConfirm');
+        const editDeleteBtn = document.getElementById('editDeleteBtn');
+
+        // 标签管理弹窗
+        const tagsManageModal = document.getElementById('tagsManageModal');
+        const tagListContainer = document.getElementById('tagListContainer');
+        const newTagNameInput = document.getElementById('newTagName');
+        const addTagBtn = document.getElementById('addTagBtn');
+        const closeTagsModalBtn = document.getElementById('closeTagsModalBtn');
+
+        // ---------- 辅助函数 ----------
+        function saveToLocalStorage() {
+            localStorage.setItem('todo_tasks', JSON.stringify(tasks));
+            localStorage.setItem('todo_tags', JSON.stringify(tags));
+            localStorage.setItem('nextId', nextId);
+        }
+
+        function loadFromLocalStorage() {
+            const storedTasks = localStorage.getItem('todo_tasks');
+            const storedTags = localStorage.getItem('todo_tags');
+            const storedNextId = localStorage.getItem('nextId');
+            if (storedTasks) tasks = JSON.parse(storedTasks);
+            if (storedTags) tags = JSON.parse(storedTags);
+            if (storedNextId) nextId = parseInt(storedNextId);
+            // 确保标签数组无重复
+            tags = [...new Set(tags)];
+            // 保证每个任务的labels有效，过滤掉已不存在的标签
+            tasks.forEach(task => {
+                if (!task.labels) task.labels = [];
+                task.labels = task.labels.filter(label => tags.includes(label));
+                if (task.completed === undefined) task.completed = false;
+                if (task.starred === undefined) task.starred = false;
+                if (!task.id) task.id = nextId++;
+            });
+        }
+
+        // 渲染所有任务
+        function renderTasks() {
+            if (!taskListEl) return;
+            taskListEl.innerHTML = '';
+            // 排序：星标未完成 > 普通未完成 > 已完成
+            const sorted = [...tasks].sort((a, b) => {
+                if (a.completed !== b.completed) return a.completed ? 1 : -1;
+                if (a.starred !== b.starred) return b.starred ? 1 : -1;
+                return 0;
+            });
+            sorted.forEach(task => {
+                const taskElement = createTaskDOM(task);
+                taskListEl.appendChild(taskElement);
+            });
+        }
+
+        // 创建单个任务DOM
+        function createTaskDOM(task) {
+            const item = document.createElement('div');
+            item.className = 'task-item';
+            item.dataset.id = task.id;
+
+            // 内容区
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'task-content';
+
+            // 头部：星标 + 文本
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'task-header';
+
+            const starSpan = document.createElement('span');
+            starSpan.className = 'star-btn' + (task.starred ? ' active' : '');
+            starSpan.addEventListener('click', (e) => {
+                e.stopPropagation();
+                task.starred = !task.starred;
+                saveToLocalStorage();
+                renderTasks();
+            });
+            headerDiv.appendChild(starSpan);
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'task-text';
+            textSpan.textContent = task.content;
+            if (task.completed) {
+                textSpan.style.textDecoration = 'line-through';
+                textSpan.style.color = '#718096';
+            }
+            headerDiv.appendChild(textSpan);
+            contentDiv.appendChild(headerDiv);
+
+            // 标签区域
+            if (task.labels && task.labels.length > 0) {
+                const labelsDiv = document.createElement('div');
+                labelsDiv.className = 'task-labels';
+                task.labels.forEach(label => {
+                    const badge = document.createElement('span');
+                    badge.className = 'label-badge';
+                    badge.textContent = label;
+                    labelsDiv.appendChild(badge);
+                });
+                contentDiv.appendChild(labelsDiv);
+            }
+
+            // 右侧按钮
+            const btnsDiv = document.createElement('div');
+            btnsDiv.className = 'task-btns';
+
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'action-btn check-btn' + (task.completed ? ' completed' : '');
+            checkBtn.innerHTML = '✔';
+            if (task.completed) {
+                checkBtn.disabled = true;
+            } else {
+                checkBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    // 完成任务
+                    task.completed = true;
+                    saveToLocalStorage();
+                    renderTasks();
+                });
+            }
+            btnsDiv.appendChild(checkBtn);
+
+            item.appendChild(contentDiv);
+            item.appendChild(btnsDiv);
+
+            // 双击编辑
+            item.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                openEditModal(task.id);
+            });
+
+            return item;
+        }
+
+        // ---------- 标签管理弹窗逻辑 ----------
+        function renderTagManageModal() {
+            if (!tagListContainer) return;
+            if (tags.length === 0) {
+                tagListContainer.innerHTML = '<div class="empty-tips">暂无标签，点击上方添加吧～</div>';
+                return;
+            }
+            tagListContainer.innerHTML = '';
+            tags.forEach((tag, idx) => {
+                const tagItem = document.createElement('div');
+                tagItem.className = 'tag-item';
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'tag-name';
+                nameSpan.textContent = tag;
+                const actionsDiv = document.createElement('div');
+                actionsDiv.className = 'tag-actions';
+                const editBtn = document.createElement('button');
+                editBtn.textContent = '✎';
+                editBtn.className = 'btn btn-sm';
+                editBtn.style.padding = '2px 8px';
+                editBtn.addEventListener('click', () => {
+                    const newName = prompt('编辑标签名称', tag);
+                    if (newName && newName.trim() !== '' && newName !== tag) {
+                        const trimmed = newName.trim();
+                        if (tags.includes(trimmed)) {
+                            alert('标签已存在！');
+                            return;
+                        }
+                        // 更新所有任务中的标签名
+                        tasks.forEach(task => {
+                            if (task.labels && task.labels.includes(tag)) {
+                                task.labels = task.labels.map(l => l === tag ? trimmed : l);
+                            }
+                        });
+                        const index = tags.indexOf(tag);
+                        if (index !== -1) tags[index] = trimmed;
+                        saveToLocalStorage();
+                        renderTagManageModal();    // 刷新管理界面
+                        renderTasks();              // 刷新任务显示
+                    }
+                });
+                const delBtn = document.createElement('button');
+                delBtn.textContent = '🗑️';
+                delBtn.className = 'btn btn-sm btn-danger';
+                delBtn.style.padding = '2px 8px';
+                delBtn.addEventListener('click', () => {
+                    if (confirm(`确定删除标签“${tag}”吗？所有任务的该标签也会被移除。`)) {
+                        // 从所有任务中删除该标签
+                        tasks.forEach(task => {
+                            if (task.labels) task.labels = task.labels.filter(l => l !== tag);
+                        });
+                        tags = tags.filter(t => t !== tag);
+                        saveToLocalStorage();
+                        renderTagManageModal();
+                        renderTasks();
+                        // 如果当前有打开的添加/编辑弹窗，需要刷新里面的标签复选框
+                        refreshTagsCheckboxes();
+                    }
+                });
+                actionsDiv.appendChild(editBtn);
+                actionsDiv.appendChild(delBtn);
+                tagItem.appendChild(nameSpan);
+                tagItem.appendChild(actionsDiv);
+                tagListContainer.appendChild(tagItem);
+            });
+        }
+
+        // 刷新添加/编辑弹窗内的标签复选框
+        function refreshTagsCheckboxes() {
+            // 添加弹窗
+            if (addTagsContainer) {
+                renderTagCheckboxes(addTagsContainer, []);
+            }
+            // 如果编辑弹窗打开且有任务id，则刷新时保留当前任务的标签
+            if (editModal.classList.contains('show') && currentEditTaskId !== null) {
+                const task = tasks.find(t => t.id === currentEditTaskId);
+                const selectedLabels = task ? (task.labels || []) : [];
+                renderTagCheckboxes(editTagsContainer, selectedLabels);
+            } else {
+                renderTagCheckboxes(editTagsContainer, []);
+            }
+        }
+
+        // 渲染一组标签复选框，并选中 selectedLabels 数组中的标签
+        function renderTagCheckboxes(container, selectedLabels) {
+            if (!container) return;
+            container.innerHTML = '';
+            if (tags.length === 0) {
+                container.innerHTML = '<div style="color:#a0aec0; padding:8px;">暂无标签，请先在「标签管理」中添加</div>';
+                return;
+            }
+            tags.forEach(tag => {
+                const label = document.createElement('label');
+                label.className = 'tag-checkbox';
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.value = tag;
+                cb.checked = selectedLabels.includes(tag);
+                const span = document.createElement('span');
+                span.textContent = tag;
+                label.appendChild(cb);
+                label.appendChild(span);
+                container.appendChild(label);
+            });
+        }
+
+        // 获取弹窗中选中的标签列表
+        function getSelectedTagsFromContainer(container) {
+            const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+            const selected = [];
+            checkboxes.forEach(cb => {
+                if (cb.checked) selected.push(cb.value);
+            });
+            return selected;
+        }
+
+        // ---------- 添加任务 ----------
+        function openAddModal() {
+            addInput.value = '';
+            // 渲染标签复选框，无预选
+            renderTagCheckboxes(addTagsContainer, []);
+            addModal.classList.add('show');
+        }
+
+        function closeAddModal() {
+            addModal.classList.remove('show');
+        }
+
+        // 确认添加
+        function confirmAddTask() {
+            const content = addInput.value.trim();
+            if (!content) {
+                alert('请填写任务内容');
+                return;
+            }
+            const selectedLabels = getSelectedTagsFromContainer(addTagsContainer);
+            const newTask = {
+                id: nextId++,
+                content: content,
+                completed: false,
+                starred: false,
+                labels: selectedLabels
+            };
+            tasks.push(newTask);
+            saveToLocalStorage();
+            renderTasks();
+            closeAddModal();
+        }
+
+        // ---------- 编辑任务 ----------
+        function openEditModal(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            currentEditTaskId = taskId;
+            editInput.value = task.content;
+            renderTagCheckboxes(editTagsContainer, task.labels || []);
+            editModal.classList.add('show');
+        }
+
+        function closeEditModal() {
+            editModal.classList.remove('show');
+            currentEditTaskId = null;
+        }
+
+        function saveEditTask() {
+            if (currentEditTaskId === null) return;
+            const task = tasks.find(t => t.id === currentEditTaskId);
+            if (!task) return;
+            const newContent = editInput.value.trim();
+            if (!newContent) {
+                alert('任务内容不能为空');
+                return;
+            }
+            task.content = newContent;
+            task.labels = getSelectedTagsFromContainer(editTagsContainer);
+            saveToLocalStorage();
+            renderTasks();
+            closeEditModal();
+        }
+
+        function deleteCurrentTask() {
+            if (currentEditTaskId === null) return;
+            if (confirm('确定要删除这个任务吗？')) {
+                tasks = tasks.filter(t => t.id !== currentEditTaskId);
+                saveToLocalStorage();
+                renderTasks();
+                closeEditModal();
+            }
+        }
+
+        // ---------- 标签管理弹窗 ----------
+        function openTagsManageModal() {
+            renderTagManageModal();
+            tagsManageModal.classList.add('show');
+        }
+
+        function closeTagsManageModal() {
+            tagsManageModal.classList.remove('show');
+        }
+
+        function addNewTag() {
+            let newTag = newTagNameInput.value.trim();
+            if (!newTag) {
+                alert('请输入标签名称');
+                return;
+            }
+            if (newTag.length > 12) {
+                alert('标签名称不能超过12个字');
+                return;
+            }
+            if (tags.includes(newTag)) {
+                alert('标签已存在');
+                return;
+            }
+            tags.push(newTag);
+            saveToLocalStorage();
+            newTagNameInput.value = '';
+            renderTagManageModal();        // 刷新管理界面
+            refreshTagsCheckboxes();       // 刷新所有任务弹窗的标签列表
+            renderTasks();                 // 刷新任务显示（不影响已存在任务标签）
+        }
+
+        // ---------- 事件绑定 & 初始化 ----------
+        function bindEvents() {
+            addTaskBtn.addEventListener('click', openAddModal);
+            manageTagsBtn.addEventListener('click', openTagsManageModal);
+            addModalCancel.addEventListener('click', closeAddModal);
+            addModalConfirm.addEventListener('click', confirmAddTask);
+            editModalCancel.addEventListener('click', closeEditModal);
+            editModalConfirm.addEventListener('click', saveEditTask);
+            editDeleteBtn.addEventListener('click', deleteCurrentTask);
+            addTagBtn.addEventListener('click', addNewTag);
+            closeTagsModalBtn.addEventListener('click', closeTagsManageModal);
+            // 回车添加标签
+            newTagNameInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addNewTag();
+            });
+            // 点击模态背景关闭
+            [addModal, editModal, tagsManageModal].forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) modal.classList.remove('show');
+                });
+            });
+        }
+
+        // 初始化
+        function init() {
+            loadFromLocalStorage();
+            // 确保标签唯一
+            tags = [...new Set(tags)];
+            // 如果没有任何标签，增加两个示例标签（可选，为了体验）
+            if (tags.length === 0) {
+                tags.push('工作', '生活', '学习');
+                saveToLocalStorage();
+            }
+            // 清理任务中无效的标签
+            tasks.forEach(task => {
+                if (task.labels) {
+                    task.labels = task.labels.filter(l => tags.includes(l));
+                } else {
+                    task.labels = [];
+                }
+            });
+            renderTasks();
+            bindEvents();
+        }
+
+        init();
+    })();
+</script>
+</body>
+</html>
